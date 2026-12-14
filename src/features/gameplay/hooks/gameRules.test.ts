@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   challengeShareScore,
-  challengeShareTally,
   decodeChallengeGuess,
   resolveChallengeGuess,
   encodeChallengeGuess,
@@ -70,17 +69,16 @@ describe('resolving challenge guesses', () => {
 });
 
 describe('challenge share score', () => {
-  it('always has six squares, one per answer to find', () => {
-    expect(challengeShareScore(5)).toBe('🟩🟩🟩🟩🟩🟥');
-    expect(challengeShareScore(6)).toBe('🟩🟩🟩🟩🟩🟩');
-    expect(challengeShareScore(0)).toBe('🟥🟥🟥🟥🟥🟥');
-    expect([...challengeShareScore(3)]).toHaveLength(6);
+  const answers = new Set([1, 2, 3, 4, 5, 6]);
+
+  it('draws one square per guess in order, misses included', () => {
+    const guesses = ['1:A', '2:B', '99:Wrong', '3:C', 'typed miss', '4:D'];
+    expect(challengeShareScore(guesses, answers)).toBe('🟩🟩🟥🟩🟥🟩');
   });
 
-  it('adds the miss count after the tally', () => {
-    expect(challengeShareTally(5, 2)).toBe('5/6, 2 misses');
-    expect(challengeShareTally(6, 1)).toBe('6/6, 1 miss');
-    expect(challengeShareTally(6, 0)).toBe('6/6, 0 misses');
+  it('can run past six squares when there are misses', () => {
+    const guesses = ['1:A', '2:B', ...Array.from({ length: 6 }, (_, i) => `${90 + i}:Miss`), '3:C'];
+    expect([...challengeShareScore(guesses, answers)]).toHaveLength(9);
   });
 });
 

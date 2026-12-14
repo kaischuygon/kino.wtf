@@ -16,15 +16,14 @@ export const CHALLENGE_TARGET = 6;
 /** Wrong guesses allowed before the game is lost. */
 export const CHALLENGE_STRIKES = 6;
 
-/** One square per answer to find, so the share is always 6 squares however many misses. */
-export function challengeShareScore(foundCount: number): string {
-  const hits = Math.min(Math.max(foundCount, 0), CHALLENGE_TARGET);
-  return '🟩'.repeat(hits) + '🟥'.repeat(CHALLENGE_TARGET - hits);
-}
-
-/** Count shown after the squares, with misses since the squares only show answers found. */
-export function challengeShareTally(foundCount: number, misses: number): string {
-  return `${foundCount}/${CHALLENGE_TARGET}, ${misses} ${misses === 1 ? 'miss' : 'misses'}`;
+/** One square per guess in the order made: green for an answer found, red for a miss. */
+export function challengeShareScore(guesses: string[], validIds: Set<number>): string {
+  return guesses
+    .map((raw) => {
+      const { id } = decodeChallengeGuess(raw);
+      return id > 0 && validIds.has(id) ? '🟩' : '🟥';
+    })
+    .join('');
 }
 
 /** Well-known answers shown when the game ends. */
@@ -194,7 +193,7 @@ export default function useChallengeGame(
 
   const subject = isActorChallenge ? 'movies' : 'actors';
   const reveal = game.credits.filter((credit) => credit.image).slice(0, REVEAL_COUNT);
-  const shareScore = challengeShareScore(found.size);
+  const shareScore = challengeShareScore(guesses, validIds);
 
   const gameBoard = (
     <section className="flex flex-col gap-2 text-sm my-2">
@@ -210,7 +209,7 @@ export default function useChallengeGame(
               day={gameIndex + 1}
               route={route}
               score={shareScore}
-              tally={challengeShareTally(found.size, strikes)}
+              tally={`${found.size}/${CHALLENGE_TARGET}`}
             />
           }
           gameMode={gameMode}
