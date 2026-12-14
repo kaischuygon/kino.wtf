@@ -15,6 +15,13 @@ import useGameSession from './useGameSession';
 export const CHALLENGE_TARGET = 6;
 /** Wrong guesses allowed before the game is lost. */
 export const CHALLENGE_STRIKES = 6;
+
+/** One square per answer to find, so the share is always 6 squares however many misses. */
+export function challengeShareScore(foundCount: number): string {
+  const hits = Math.min(Math.max(foundCount, 0), CHALLENGE_TARGET);
+  return '🟩'.repeat(hits) + '🟥'.repeat(CHALLENGE_TARGET - hits);
+}
+
 /** Well-known answers shown when the game ends. */
 const REVEAL_COUNT = 12;
 
@@ -165,7 +172,7 @@ export default function useChallengeGame(
 
   const subject = isActorChallenge ? 'movies' : 'actors';
   const reveal = game.credits.filter((credit) => credit.image).slice(0, REVEAL_COUNT);
-  const shareScore = decoded.map(({ id }) => (id > 0 && validIds.has(id) ? '🟩' : '🟥')).join('');
+  const shareScore = challengeShareScore(found.size);
 
   const gameBoard = (
     <section className="flex flex-col gap-2 text-sm my-2">

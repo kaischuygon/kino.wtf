@@ -149,7 +149,7 @@ export default function useReleaseDatesGame(
               day={gameIndex + 1}
               route={route}
               score={shareScore}
-              tally={`${gameOver === 2 ? attempts.length : 'X'}/${RELEASE_DATES_ATTEMPTS}`}
+              tally={`${gameOver === 2 ? attempts.length : 'X'}/${RELEASE_DATES_ATTEMPTS} tries`}
             />
           }
           gameMode={gameMode}
