@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   challengeShareScore,
+  challengeShareTally,
   decodeChallengeGuess,
+  resolveChallengeGuess,
   encodeChallengeGuess,
   scoreChallengeGuesses,
 } from './useChallengeGame';
@@ -30,12 +32,55 @@ describe('challenge guesses', () => {
   });
 });
 
+describe('resolving challenge guesses', () => {
+  const halloween = { id: 948, title: 'Halloween', link: '' };
+  const thing = { id: 1091, title: 'The Thing', link: '' };
+  const byId = new Map([halloween, thing].map((c) => [c.id, c]));
+  const byTitle = new Map([halloween, thing].map((c) => [normalizeTitle(c.title), c]));
+  const pick = (id: number, title: string) => ({ id, kind: 'movie' as const, title });
+
+  it('matches a picked answer by id', () => {
+    expect(resolveChallengeGuess(pick(948, 'Halloween'), 'Halloween', byId, byTitle)).toEqual({
+      id: 948,
+      title: 'Halloween',
+    });
+  });
+
+  it('counts a same-named pick that is not the answer, using the answer id', () => {
+    // The 2018 Halloween picked when the 1978 one is the answer.
+    expect(resolveChallengeGuess(pick(424139, 'Halloween'), 'Halloween', byId, byTitle)).toEqual({
+      id: 948,
+      title: 'Halloween',
+    });
+  });
+
+  it('matches typed text by name, ignoring case', () => {
+    expect(resolveChallengeGuess(null, 'the thing', byId, byTitle)).toEqual({
+      id: 1091,
+      title: 'The Thing',
+    });
+  });
+
+  it('keeps a wrong pick as a miss with its own id', () => {
+    expect(resolveChallengeGuess(pick(78, 'Blade Runner'), 'Blade Runner', byId, byTitle)).toEqual({
+      id: 78,
+      title: 'Blade Runner',
+    });
+  });
+});
+
 describe('challenge share score', () => {
   it('always has six squares, one per answer to find', () => {
     expect(challengeShareScore(5)).toBe('🟩🟩🟩🟩🟩🟥');
     expect(challengeShareScore(6)).toBe('🟩🟩🟩🟩🟩🟩');
     expect(challengeShareScore(0)).toBe('🟥🟥🟥🟥🟥🟥');
     expect([...challengeShareScore(3)]).toHaveLength(6);
+  });
+
+  it('adds the miss count after the tally', () => {
+    expect(challengeShareTally(5, 2)).toBe('5/6, 2 misses');
+    expect(challengeShareTally(6, 1)).toBe('6/6, 1 miss');
+    expect(challengeShareTally(6, 0)).toBe('6/6, 0 misses');
   });
 });
 

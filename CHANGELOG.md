@@ -22,8 +22,9 @@
 ### Changed
 
 - Challenge modes sit under their base mode and share its emoji with a 🎯 badge
-- Challenge shares show six squares, one per answer to find, instead of one per guess
+- Challenge shares show six squares, one per answer to find, instead of one per guess, followed by the miss count (`5/6, 2 misses`)
 - Release Dates shares label the count as tries (`2/4 tries`)
+- Challenge guesses picked from search fall back to name matching, so picking a same-named movie or person (a remake, a namesake) counts like typing the name
 - The guess box suggests TMDb movies/people instead of the precomputed `guessbox_options` pool, and classic guesses picked from search are matched by TMDb id
 - Game persistence, sync and stats moved from `useGame` into a reusable `useGameSession`
 

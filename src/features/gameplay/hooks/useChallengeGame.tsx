@@ -22,6 +22,11 @@ export function challengeShareScore(foundCount: number): string {
   return '🟩'.repeat(hits) + '🟥'.repeat(CHALLENGE_TARGET - hits);
 }
 
+/** Count shown after the squares, with misses since the squares only show answers found. */
+export function challengeShareTally(foundCount: number, misses: number): string {
+  return `${foundCount}/${CHALLENGE_TARGET}, ${misses} ${misses === 1 ? 'miss' : 'misses'}`;
+}
+
 /** Well-known answers shown when the game ends. */
 const REVEAL_COUNT = 12;
 
@@ -37,6 +42,26 @@ export function decodeChallengeGuess(raw: string): { id: number; title: string }
   const match = /^(\d+):(.*)$/s.exec(raw ?? '');
   if (!match) return { id: 0, title: raw ?? '' };
   return { id: Number(match[1]), title: match[2] };
+}
+
+/**
+ * Turns a guess into the id/title that gets scored. A picked TMDb result is matched by id;
+ * when it isn't an answer (or nothing was picked), the name is matched instead, so picking a
+ * different movie or person with the same name as an answer still counts, as in classic modes.
+ */
+export function resolveChallengeGuess(
+  picked: TmdbSearchResult | null,
+  text: string,
+  creditsById: Map<number, ChallengeCredit>,
+  creditsByTitle: Map<string, ChallengeCredit>,
+): { id: number; title: string } {
+  const credit =
+    (picked ? creditsById.get(picked.id) : undefined) ??
+    creditsByTitle.get(normalizeTitle(picked?.title ?? text));
+  return {
+    id: credit?.id ?? picked?.id ?? 0,
+    title: credit?.title ?? picked?.title ?? text,
+  };
 }
 
 export function scoreChallengeGuesses(guesses: string[], validIds: Set<number>) {
@@ -149,10 +174,7 @@ export default function useChallengeGame(
     if (text === '' || isLocked) return;
 
     const picked = selectedOption && selectedOption.title === guess ? selectedOption : null;
-    // A picked TMDb result is matched by id; free text by title.
-    const credit = picked ? creditsById.get(picked.id) : creditsByTitle.get(normalizeTitle(text));
-    const id = credit?.id ?? picked?.id ?? 0;
-    const title = credit?.title ?? picked?.title ?? text;
+    const { id, title } = resolveChallengeGuess(picked, text, creditsById, creditsByTitle);
 
     const isDuplicate = decoded.some(
       (entry) =>
@@ -188,7 +210,7 @@ export default function useChallengeGame(
               day={gameIndex + 1}
               route={route}
               score={shareScore}
-              tally={`${found.size}/${CHALLENGE_TARGET}`}
+              tally={challengeShareTally(found.size, strikes)}
             />
           }
           gameMode={gameMode}
