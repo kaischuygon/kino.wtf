@@ -1,5 +1,30 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Release Dates** (daily): drag six movies into release order, four tries, with per-slot feedback
+- **Actor Challenge** (weekly): name 6 movies a well-known actor was in before 6 misses
+- **Movie Challenge** (weekly): name 6 actors in a well-known movie's cast before 6 misses
+- `tmdb-search` Supabase Edge Function: live TMDb search for the guess box, never adult titles
+- `get_games/fetch_challenges.py` and new modes in `append_catalog.sh`
+- Migration `202612110100_add_challenge_and_release_date_modes.sql`: catalog tables, mode checks, release periods and catalog RPC for the new modes
+- Challenge URLs are now `/actors/challenge` and `/movies/challenge`
+- Home and "More games" cards show Solved, Missed or In progress for the current game; finished modes fade out, keeping their result badge
+- Game pages: tool buttons on top, with the mode title on its own line below
+- Accessibility: named icon buttons and dialogs, keyboard-operable menus (Headless UI) and hint cards, skip link, `main` landmark, one `h1` per page, screen-reader announcements for guesses and reordering, locked hints hidden from assistive tech, a 404 page, and text and link colors that meet WCAG AA contrast in light and dark themes
+- Guess box suggestions show only a name and picture; TMDb links appear only after a game ends
+- `yarn dev` works again: added `@vitejs/plugin-react`, which TanStack Start's dev mode needs (pages rendered blank without it)
+- Dependencies updated, including TypeScript 6.0, Vitest 5, Supabase CLI 3 (`--remote` replaces `--db-url`/`--project-ref`), PGlite 0.6 and theme-change 3
+- Staging environment: `Supabase Deploy` workflow (`dev` → staging project, `main` → production), `Staging Catalog` workflow, staging banner in the footer (`VITE_APP_ENV=staging`) and a migration-replay test. See `docs/STAGING.md`
+
+### Changed
+
+- Challenge modes sit under their base mode and share its emoji with a 🎯 badge
+- The guess box suggests TMDb movies/people instead of the precomputed `guessbox_options` pool, and classic guesses picked from search are matched by TMDb id
+- Game persistence, sync and stats moved from `useGame` into a reusable `useGameSession`
+
 ## [2.1.0] - 2026-03-22
 
 ### Added

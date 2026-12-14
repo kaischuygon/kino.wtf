@@ -6,6 +6,8 @@ import useAuth from '../hooks/useAuth';
 import { useEffect, useState } from 'react';
 import { loadUserProfile, updateUserProfile, type UserProfile } from '../lib/gamePersistence';
 import { FaUser } from 'react-icons/fa';
+import { MenuItem } from '@headlessui/react';
+import DropdownMenu, { menuItemClassName } from './DropdownMenu';
 
 export default function Navbar() {
   const { isConfigured, user, loading, signOut } = useAuth();
@@ -36,8 +38,6 @@ export default function Navbar() {
         .catch(() => {
           // Silently fail on profile load
         });
-    } else {
-      setProfile(null);
     }
 
     return () => {
@@ -69,60 +69,73 @@ export default function Navbar() {
     }
   };
 
+  // A profile loaded for a previous session is ignored once signed out.
+  const activeProfile = user && isConfigured ? profile : null;
+
   // Use profile username if available, otherwise extract from email
-  const userLabel = profile?.username || user?.email?.split('@')[0] || 'Profile';
+  const userLabel = activeProfile?.username || user?.email?.split('@')[0] || 'Profile';
 
   return (
     <nav className="navbar border rounded-box border-base-300 bg-base-200 w-full">
-      <div className="navbar-start">
+      <div className="navbar-start w-auto shrink-0">
         <Menu />
       </div>
-      <div className="navbar-center">
-        <Link className="btn btn-ghost text-xl font-display" to="/">
-          {getRoute('home').emoji}&nbsp;Kino.wtf
+      <div className="navbar-center flex-1 min-w-0 justify-center">
+        <Link
+          className="btn btn-ghost text-lg sm:text-xl font-display flex-nowrap min-w-0 px-2"
+          to="/"
+        >
+          <span aria-hidden="true">{getRoute('home').emoji}&nbsp;</span>
+          Kino.wtf
         </Link>
       </div>
-      <div className="navbar-end">
+      <div className="navbar-end w-auto shrink-0">
         {isConfigured ? (
           loading ? (
             <span className="loading loading-spinner loading-sm mx-1" />
           ) : user ? (
-            <div className="dropdown dropdown-end mr-1">
-              <button tabIndex={0} className="btn btn-ghost btn-sm btn-circle">
-                <div className="avatar avatar-placeholder">
-                  <div className="bg-primary text-primary-content w-8 rounded-full">
-                    <span className="text-xs">{userLabel.charAt(0).toUpperCase()}</span>
+            <div className="mr-1">
+              <DropdownMenu
+                label={`Account menu for ${userLabel}`}
+                button={
+                  <div className="avatar avatar-placeholder">
+                    <div className="bg-primary text-primary-content w-8 rounded-full">
+                      <span className="text-xs" aria-hidden="true">
+                        {userLabel.charAt(0).toUpperCase()}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
-              <ul
-                tabIndex={-1}
-                className="menu dropdown-content bg-base-100 border border-base-300 rounded-box mt-2 w-52 p-2 shadow"
+                }
+                buttonClassName="btn btn-ghost btn-sm btn-circle"
+                anchor="bottom end"
+                itemsClassName="w-52"
               >
-                <li className="menu-title pointer-events-none select-text">
-                  <span>{userLabel}</span>
-                </li>
-                <li>
-                  <Link to="/auth">Account</Link>
-                </li>
-                <li>
-                  <Link to="/archive">Archive</Link>
-                </li>
-                <li>
-                  <button onClick={handleSignOut} disabled={isSigningOut}>
+                <p className="px-3 py-1 text-xs text-base-content/70 truncate">{userLabel}</p>
+                <MenuItem>
+                  <Link to="/auth" className={menuItemClassName}>
+                    Account
+                  </Link>
+                </MenuItem>
+                <MenuItem>
+                  <Link to="/archive" className={menuItemClassName}>
+                    Archive
+                  </Link>
+                </MenuItem>
+                <MenuItem disabled={isSigningOut}>
+                  <button className={menuItemClassName} onClick={handleSignOut}>
                     {isSigningOut && <span className="loading loading-spinner loading-sm" />}
                     {isSigningOut ? 'Signing Out...' : 'Sign Out'}
                   </button>
-                </li>
-              </ul>
+                </MenuItem>
+              </DropdownMenu>
             </div>
           ) : (
             <div className="tooltip tooltip-bottom" data-tip="Sign in">
-              <Link to="/auth" tabIndex={0} className="btn btn-ghost btn-sm btn-circle">
+              <Link to="/auth" className="btn btn-ghost btn-sm btn-circle" aria-label="Sign in">
                 <div className="avatar avatar-placeholder">
                   <div className="w-8 rounded-full">
                     <span className="text-xs">
-                      <FaUser />
+                      <FaUser aria-hidden />
                     </span>
                   </div>
                 </div>
@@ -132,7 +145,7 @@ export default function Navbar() {
         ) : null}
         <ThemeSwitcher
           onThemeChange={handleThemeChange}
-          activeTheme={profile?.preferred_theme ?? null}
+          activeTheme={activeProfile?.preferred_theme ?? null}
           loading={isSavingTheme}
           disabled={isSavingTheme}
         />

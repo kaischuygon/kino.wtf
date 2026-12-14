@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import type { ReactNode } from 'react';
-import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router';
+import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import AppLayout from '../App';
 import appCss from '../global.css?url';
@@ -22,7 +22,20 @@ export const Route = createRootRoute({
     ],
   }),
   component: RootComponent,
+  notFoundComponent: NotFound,
 });
+
+function NotFound() {
+  return (
+    <section className="p-3 flex flex-col gap-3 items-center text-center">
+      <h1 className="text-2xl font-display">Page not found</h1>
+      <p>That page doesn&apos;t exist.</p>
+      <Link to="/" className="btn btn-primary">
+        Back to all games
+      </Link>
+    </section>
+  );
+}
 
 function RootComponent() {
   return (

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { MenuItem } from '@headlessui/react';
 import { FaPalette } from 'react-icons/fa';
+import DropdownMenu, { menuItemClassName } from './DropdownMenu';
 import { themeChange } from 'theme-change';
 
 const themes = [
@@ -75,51 +77,52 @@ export default function ThemeSwitcher({
   }, []);
 
   return (
-    <div className="dropdown dropdown-end">
-      <button
-        tabIndex={0}
-        className="btn btn-ghost btn-square tooltip tooltip-left sm:tooltip-bottom"
-        data-tip="Change theme"
-        disabled={disabled || loading}
-      >
-        {loading ? <span className="loading loading-spinner loading-sm" /> : <FaPalette />}
-      </button>
-      <ul
-        tabIndex={-1}
-        className="menu menu-sm w-max dropdown-content bg-base-100 border border-base-300 z-1 p-2 rounded-field shadow max-h-[50vh] overflow-auto flex-nowrap"
-      >
-        {themes.map((theme, i) => (
-          <li key={i}>
-            <button
-              className={[
-                'btn btn-sm w-full',
-                theme === selectedTheme ? 'btn-primary' : 'btn-ghost',
-              ].join('\x20')}
-              aria-label={theme}
-              value={theme}
-              onClick={async () => {
-                if (typeof document === 'undefined') return;
-                document.documentElement.setAttribute('data-theme', theme);
-                localStorage.setItem('theme', theme);
-                setActive(theme);
-                await onThemeChange?.(theme);
-              }}
-              disabled={disabled || loading}
+    <DropdownMenu
+      label="Change theme"
+      tooltip={{ text: 'Change theme', className: 'tooltip-left sm:tooltip-bottom' }}
+      button={
+        loading ? (
+          <span className="loading loading-spinner loading-sm" />
+        ) : (
+          <FaPalette aria-hidden />
+        )
+      }
+      buttonClassName="btn btn-ghost btn-square"
+      anchor="bottom end"
+      itemsClassName="w-max"
+      disabled={disabled || loading}
+    >
+      {themes.map((theme) => (
+        <MenuItem key={theme} disabled={disabled || loading}>
+          <button
+            className={[
+              menuItemClassName,
+              theme === selectedTheme ? 'btn-primary data-focus:bg-primary/80' : '',
+            ].join('\x20')}
+            aria-current={theme === selectedTheme ? 'true' : undefined}
+            value={theme}
+            onClick={async () => {
+              if (typeof document === 'undefined') return;
+              document.documentElement.setAttribute('data-theme', theme);
+              localStorage.setItem('theme', theme);
+              setActive(theme);
+              await onThemeChange?.(theme);
+            }}
+          >
+            <div
+              data-theme={theme}
+              aria-hidden="true"
+              className="bg-base-100 grid shrink-0 grid-cols-2 gap-0.5 rounded-field p-1 border border-base-300"
             >
-              <div
-                data-theme={theme}
-                className="bg-base-100 grid shrink-0 grid-cols-2 gap-0.5 rounded-field p-1 border border-base-300"
-              >
-                <div className="bg-base-content size-1 rounded-selector" />
-                <div className="bg-primary size-1 rounded-selector" />
-                <div className="bg-secondary size-1 rounded-selector" />
-                <div className="bg-accent size-1 rounded-selector" />
-              </div>
-              {theme}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+              <div className="bg-base-content size-1 rounded-selector" />
+              <div className="bg-primary size-1 rounded-selector" />
+              <div className="bg-secondary size-1 rounded-selector" />
+              <div className="bg-accent size-1 rounded-selector" />
+            </div>
+            {theme}
+          </button>
+        </MenuItem>
+      ))}
+    </DropdownMenu>
   );
 }

@@ -14,7 +14,15 @@ Daily movie trivia for film fans. Guess the actor, the movie, or the director fr
 | Movies    | Daily    | The top-billed cast, in reverse order, plus trivia      |
 | Directors | Weekly   | Their top directing credits, plus trivia                |
 
-Six guesses per game. Results are shareable, stats and streaks are tracked, and every past game stays playable in the archive. You can play without an account. Signing in syncs progress across devices and puts you on the leaderboards.
+Six guesses per game.
+
+| Mode            | New game | What you do                                                 |
+| --------------- | -------- | ----------------------------------------------------------- |
+| Release Dates   | Daily    | Drag six movies into release order, four tries              |
+| Actor Challenge | Weekly   | Name 6 movies a well-known actor was in, before 6 misses    |
+| Movie Challenge | Weekly   | Name 6 actors in a well-known movie's cast, before 6 misses |
+
+The guess box searches all of TMDb (movies or people, never adult titles) through a Supabase Edge Function, and guesses are matched by TMDb id. Results are shareable, stats and streaks are tracked, and every past game stays playable in the archive. You can play without an account. Signing in syncs progress across devices and puts you on the leaderboards.
 
 ## How it's built
 
@@ -70,6 +78,7 @@ More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | --------------------------------------------------------- | ----------------------------------------------------------------- |
 | [Architecture](docs/ARCHITECTURE.md)                      | System design, data flow, release model, state and security model |
 | [Development](docs/DEVELOPMENT.md)                        | Running locally, scripts, environment, project structure          |
+| [Staging](docs/STAGING.md)                                | Staging Supabase project, `dev` branch, promotion to production   |
 | [Supabase](docs/SUPABASE.md)                              | Schema and migrations, auth providers, email templates, test data |
 | [Game data pipeline](get_games/README.md)                 | Generating games, buffer checks, scheduled refills                |
 | [Migrations runbook](supabase/migrations/README.md)       | Applying migrations and recovering catalog data                   |

@@ -15,7 +15,7 @@ Copy `.env.example` to `.env` and set:
 - `supabase/schema.sql` is a full snapshot of the current schema.
 - `supabase/migrations/` holds forward-only, timestamped migrations; `202603200001_initial_auth_and_games.sql` is the squashed baseline.
 
-For a new project, run `supabase/schema.sql` in the SQL editor, then any migrations newer than the snapshot. For an existing project, apply new migrations in filename order, either in the SQL editor or with the CLI if the project is linked:
+Migrations are deployed by the **Supabase Deploy** workflow: `dev` to the staging project, `main` to production. See [STAGING.md](STAGING.md). For a new project, run `supabase/schema.sql` in the SQL editor, then any migrations newer than the snapshot. For an existing project, apply new migrations in filename order, either in the SQL editor or with the CLI if the project is linked:
 
 ```sh
 npx supabase db push --yes
@@ -25,13 +25,14 @@ Create a migration with `yarn db:migration:new -- add_descriptive_name`, and upd
 
 ### Tables
 
-| Table                                                        | Access                                                  | Purpose                                    |
-| ------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------ |
-| `user_profiles`, `game_stats`, `game_states`, `played_games` | RLS, owner only (`auth.uid()`)                          | Player profiles, stats, drafts, archive    |
-| `actor_games`, `movie_games`, `director_games`               | Service role writes; public reads via RPC               | Game catalog (append-only, insert history) |
-| `game_releases`                                              | Written by `release_next_games()`; public reads via RPC | Release log: which index is live when      |
-| `guessbox_options`                                           | Public reads via RPC                                    | Autocomplete suggestions                   |
-| `game_catalog_row_history`, `game_catalog_table_snapshots`   | Internal                                                | Catalog audit trail and recovery           |
+| Table                                                                  | Access                                                  | Purpose                                             |
+| ---------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------- |
+| `user_profiles`, `game_stats`, `game_states`, `played_games`           | RLS, owner only (`auth.uid()`)                          | Player profiles, stats, drafts, archive             |
+| `actor_games`, `movie_games`, `director_games`                         | Service role writes; public reads via RPC               | Game catalog (append-only, insert history)          |
+| `actor_challenge_games`, `movie_challenge_games`, `release_date_games` | Service role writes; public reads via RPC               | Catalog for the challenge and release-date modes    |
+| `game_releases`                                                        | Written by `release_next_games()`; public reads via RPC | Release log: which index is live when               |
+| `guessbox_options`                                                     | Public reads via RPC                                    | Legacy autocomplete pool, no longer read by the app |
+| `game_catalog_row_history`, `game_catalog_table_snapshots`             | Internal                                                | Catalog audit trail and recovery                    |
 
 A trigger creates a `user_profiles` row for every new auth user.
 
@@ -46,6 +47,17 @@ select game_mode, max(game_index), max(released_on) from public.game_releases gr
 ```
 
 The release boundary is midnight `America/Denver`. To change it, update `release_period_for_mode` in a new migration and `GAME_RELEASE_TIME_ZONE` in `src/lib/gameRelease.ts` together.
+
+## TMDb search (Edge Function)
+
+The guess box searches TMDb through `supabase/functions/tmdb-search`, which keeps the TMDb token server-side and always passes `include_adult=false`. Deploy it and set its secret once per project:
+
+```sh
+npx supabase functions deploy tmdb-search
+npx supabase secrets set TMDB_API_TOKEN=<TMDb read access token>
+```
+
+The app calls it at `${VITE_SUPABASE_URL}/functions/v1/tmdb-search?type=movie|person&query=...` with the anon key. If it is not deployed, the guess box still accepts free text.
 
 ## Auth providers
 

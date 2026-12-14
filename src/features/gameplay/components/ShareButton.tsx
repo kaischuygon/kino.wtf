@@ -2,32 +2,28 @@ import { useRef } from 'react';
 import { type Route } from '../../../routes';
 import { formatCamelCase } from '../../../helpers/gameHelpers';
 import { FaCopy, FaShare } from 'react-icons/fa';
+import { routeEmojiText } from '../../../routes';
 
 export default function ShareButton({
-  guesses,
   day,
-  answer,
   route,
+  score,
+  tally,
 }: {
-  guesses: string[];
   day: number;
-  answer: string;
   route: Route;
+  /** Emoji grid, one or more lines. */
+  score: string;
+  /** Short result like "3/6" or "X/6". */
+  tally: string;
 }) {
   const button = useRef<HTMLButtonElement | null>(null);
 
-  const game = `${route.emoji}\x20KINO\x20${formatCamelCase(route.title)}`;
+  const game = `${routeEmojiText(route)}\x20KINO\x20${formatCamelCase(route.title)}`;
   const num = `#${day}`;
-  const score = [
-    ...guesses.map((g) =>
-      g.trim().toLowerCase() === answer.trim().toLowerCase() ? '🟩' : g.trim() === '' ? '🟨' : '🟥',
-    ),
-    ...Array(6 - guesses.length).fill('⬛'),
-  ].join('');
-  const guessCount = `${!guesses.map((g) => g.toLowerCase().trim()).includes(answer.toLowerCase().trim()) ? 'X' : guesses.length}/6`;
   const link = `🍿\x20${window.location}`;
 
-  const result = `${game}\x20${num}\n${score}\x20${guessCount}\n${link}`;
+  const result = `${game}\x20${num}\n${score}\x20${tally}\n${link}`;
 
   const canShare = () => {
     try {

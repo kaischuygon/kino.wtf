@@ -1,7 +1,17 @@
 import type { GameStats } from '../features/gameplay/components/DisplayStats';
 import { supabase } from './supabase';
 
-export type GameMode = 'actors' | 'movies' | 'directors';
+export type GameMode =
+  'actors' | 'movies' | 'directors' | 'actorChallenge' | 'movieChallenge' | 'releaseDates';
+
+export const GAME_MODES: GameMode[] = [
+  'actors',
+  'movies',
+  'directors',
+  'actorChallenge',
+  'movieChallenge',
+  'releaseDates',
+];
 
 export interface UserProfile {
   id: string;
@@ -286,7 +296,7 @@ function buildStatsFromPlayedRecords(records: PlayedGameRecord[]): GameStats {
 }
 
 export async function validateGameStatsIntegrity(userId: string): Promise<StatsIntegrityReport> {
-  const modes: GameMode[] = ['actors', 'movies', 'directors'];
+  const modes = GAME_MODES;
 
   const [played, statsByMode] = await Promise.all([
     loadPlayedGames(userId, 2000),

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { formatCamelCase } from '../helpers/gameHelpers';
 import { useEffect, useState } from 'react';
 import useAuth from '../hooks/useAuth';
 import type { PlayedGameRecord } from '../lib/gamePersistence';
@@ -83,7 +84,7 @@ function ArchivePage() {
   return (
     <section className="p-3 flex flex-col gap-3">
       <h1 className="text-2xl font-display">Game Archive</h1>
-      <p className="text-sm">Your completed games across actors, movies, and directors.</p>
+      <p className="text-sm">Your completed games across every mode.</p>
 
       {records === null ? (
         <div className="flex items-center gap-2 text-sm text-base-content/70">
@@ -119,7 +120,7 @@ function ArchivePage() {
             <tbody>
               {records.map((record) => (
                 <tr key={record.id}>
-                  <td className="capitalize">{record.game_mode}</td>
+                  <td>{formatCamelCase(record.game_mode)}</td>
                   <td>{record.game_index + 1}</td>
                   <td>{record.answer_title}</td>
                   <td>
