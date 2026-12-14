@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   challengeShareScore,
+  challengeShareTally,
   decodeChallengeGuess,
   encodeChallengeGuess,
   scoreChallengeGuesses,
@@ -36,6 +37,12 @@ describe('challenge share score', () => {
     expect(challengeShareScore(6)).toBe('🟩🟩🟩🟩🟩🟩');
     expect(challengeShareScore(0)).toBe('🟥🟥🟥🟥🟥🟥');
     expect([...challengeShareScore(3)]).toHaveLength(6);
+  });
+
+  it('adds the miss count after the tally', () => {
+    expect(challengeShareTally(5, 2)).toBe('5/6, 2 misses');
+    expect(challengeShareTally(6, 1)).toBe('6/6, 1 miss');
+    expect(challengeShareTally(6, 0)).toBe('6/6, 0 misses');
   });
 });
 

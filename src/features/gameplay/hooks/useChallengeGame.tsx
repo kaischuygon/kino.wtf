@@ -22,6 +22,11 @@ export function challengeShareScore(foundCount: number): string {
   return '🟩'.repeat(hits) + '🟥'.repeat(CHALLENGE_TARGET - hits);
 }
 
+/** Count shown after the squares, with misses since the squares only show answers found. */
+export function challengeShareTally(foundCount: number, misses: number): string {
+  return `${foundCount}/${CHALLENGE_TARGET}, ${misses} ${misses === 1 ? 'miss' : 'misses'}`;
+}
+
 /** Well-known answers shown when the game ends. */
 const REVEAL_COUNT = 12;
 
@@ -188,7 +193,7 @@ export default function useChallengeGame(
               day={gameIndex + 1}
               route={route}
               score={shareScore}
-              tally={`${found.size}/${CHALLENGE_TARGET}`}
+              tally={challengeShareTally(found.size, strikes)}
             />
           }
           gameMode={gameMode}
