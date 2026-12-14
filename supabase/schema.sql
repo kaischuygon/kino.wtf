@@ -14,7 +14,7 @@ create table if not exists public.user_profiles (
 
 create table if not exists public.game_stats (
   user_id uuid not null references auth.users(id) on delete cascade,
-  game_mode text not null check (game_mode in ('actors', 'movies', 'directors')),
+  game_mode text not null check (game_mode in ('actors', 'movies', 'directors', 'actorChallenge', 'movieChallenge', 'releaseDates')),
   games_played integer not null default 0 check (games_played >= 0),
   games_won integer not null default 0 check (games_won >= 0),
   streak integer not null default 0 check (streak >= 0),
@@ -26,7 +26,7 @@ create table if not exists public.game_stats (
 
 create table if not exists public.game_states (
   user_id uuid not null references auth.users(id) on delete cascade,
-  game_mode text not null check (game_mode in ('actors', 'movies', 'directors')),
+  game_mode text not null check (game_mode in ('actors', 'movies', 'directors', 'actorChallenge', 'movieChallenge', 'releaseDates')),
   game_index integer not null check (game_index >= 0),
   guess text not null default '',
   guesses text[] not null default '{}',
@@ -39,7 +39,7 @@ create table if not exists public.game_states (
 create table if not exists public.played_games (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  game_mode text not null check (game_mode in ('actors', 'movies', 'directors')),
+  game_mode text not null check (game_mode in ('actors', 'movies', 'directors', 'actorChallenge', 'movieChallenge', 'releaseDates')),
   game_index integer not null check (game_index >= 0),
   answer_title text not null,
   did_win boolean not null,
@@ -64,6 +64,30 @@ create table if not exists public.movie_games (
 );
 
 create table if not exists public.director_games (
+  game_index integer primary key check (game_index >= 0),
+  game_data jsonb not null,
+  answer_title text generated always as (game_data #>> '{answer,title}') stored,
+  created_at timestamptz not null default now()
+);
+
+-- actor_challenge_games: see migrations/202612110100_add_challenge_and_release_date_modes.sql
+create table if not exists public.actor_challenge_games (
+  game_index integer primary key check (game_index >= 0),
+  game_data jsonb not null,
+  answer_title text generated always as (game_data #>> '{answer,title}') stored,
+  created_at timestamptz not null default now()
+);
+
+-- movie_challenge_games: see migrations/202612110100_add_challenge_and_release_date_modes.sql
+create table if not exists public.movie_challenge_games (
+  game_index integer primary key check (game_index >= 0),
+  game_data jsonb not null,
+  answer_title text generated always as (game_data #>> '{answer,title}') stored,
+  created_at timestamptz not null default now()
+);
+
+-- release_date_games: see migrations/202612110100_add_challenge_and_release_date_modes.sql
+create table if not exists public.release_date_games (
   game_index integer primary key check (game_index >= 0),
   game_data jsonb not null,
   answer_title text generated always as (game_data #>> '{answer,title}') stored,
@@ -355,7 +379,7 @@ grant execute on function public.get_public_guessbox_options(text, integer) to a
 -- 1) Release log --------------------------------------------------------------
 
 create table if not exists public.game_releases (
-  game_mode text not null check (game_mode in ('actors', 'movies', 'directors')),
+  game_mode text not null check (game_mode in ('actors', 'movies', 'directors', 'actorChallenge', 'movieChallenge', 'releaseDates')),
   game_index integer not null check (game_index >= 0),
   released_on date not null,
   created_at timestamptz not null default now(),
@@ -393,7 +417,7 @@ language sql
 stable
 as $$
   select case
-    when p_game_mode = 'directors'
+    when p_game_mode in ('directors', 'actorChallenge', 'movieChallenge')
       then date_trunc('week', (p_at at time zone 'America/Denver'))::date
     else (p_at at time zone 'America/Denver')::date
   end;
@@ -424,7 +448,10 @@ begin
     from (values
       ('actors', 'actor_games'),
       ('movies', 'movie_games'),
-      ('directors', 'director_games')
+      ('directors', 'director_games'),
+      ('actorChallenge', 'actor_challenge_games'),
+      ('movieChallenge', 'movie_challenge_games'),
+      ('releaseDates', 'release_date_games')
     ) as modes(game_mode, table_name)
   loop
     v_period := public.release_period_for_mode(m.game_mode, p_at);
@@ -526,6 +553,27 @@ as $$
     from public.director_games dg
     where p_game_mode = 'directors'
       and dg.game_index <= b.max_index
+
+    union all
+
+    select acg.game_index, acg.game_data
+    from public.actor_challenge_games acg
+    where p_game_mode = 'actorChallenge'
+      and acg.game_index <= b.max_index
+
+    union all
+
+    select mcg.game_index, mcg.game_data
+    from public.movie_challenge_games mcg
+    where p_game_mode = 'movieChallenge'
+      and mcg.game_index <= b.max_index
+
+    union all
+
+    select rdg.game_index, rdg.game_data
+    from public.release_date_games rdg
+    where p_game_mode = 'releaseDates'
+      and rdg.game_index <= b.max_index
   ) g
   order by g.game_index asc;
 $$;

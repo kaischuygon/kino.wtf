@@ -1,10 +1,6 @@
 import type { Route } from '../routes';
-import type { GameMode } from './gamePersistence';
+import { GAME_MODES, type GameMode } from './gamePersistence';
 
 export function toGameMode(routeTitle: Route['title']): GameMode | null {
-  if (routeTitle === 'actors' || routeTitle === 'movies' || routeTitle === 'directors') {
-    return routeTitle;
-  }
-
-  return null;
+  return (GAME_MODES as string[]).includes(routeTitle) ? (routeTitle as GameMode) : null;
 }

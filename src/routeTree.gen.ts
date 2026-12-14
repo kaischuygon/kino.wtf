@@ -16,8 +16,11 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DirectorsRouteImport } from './routes/directors'
 import { Route as MoviesRouteImport } from './routes/movies'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ReleaseDatesRouteImport } from './routes/release-dates'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as ActorsChallengeRouteImport } from './routes/actors_.challenge'
 import { Route as AuthConfirmedRouteImport } from './routes/auth.confirmed'
+import { Route as MoviesChallengeRouteImport } from './routes/movies_.challenge'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -54,15 +57,30 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReleaseDatesRoute = ReleaseDatesRouteImport.update({
+  id: '/release-dates',
+  path: '/release-dates',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActorsChallengeRoute = ActorsChallengeRouteImport.update({
+  id: '/actors_/challenge',
+  path: '/actors/challenge',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthConfirmedRoute = AuthConfirmedRouteImport.update({
   id: '/confirmed',
   path: '/confirmed',
   getParentRoute: () => AuthRoute,
+} as any)
+const MoviesChallengeRoute = MoviesChallengeRouteImport.update({
+  id: '/movies_/challenge',
+  path: '/movies/challenge',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -73,8 +91,11 @@ export interface FileRoutesByFullPath {
   '/directors': typeof DirectorsRoute
   '/movies': typeof MoviesRoute
   '/privacy': typeof PrivacyRoute
+  '/release-dates': typeof ReleaseDatesRoute
   '/terms': typeof TermsRoute
+  '/actors/challenge': typeof ActorsChallengeRoute
   '/auth/confirmed': typeof AuthConfirmedRoute
+  '/movies/challenge': typeof MoviesChallengeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -84,8 +105,11 @@ export interface FileRoutesByTo {
   '/directors': typeof DirectorsRoute
   '/movies': typeof MoviesRoute
   '/privacy': typeof PrivacyRoute
+  '/release-dates': typeof ReleaseDatesRoute
   '/terms': typeof TermsRoute
+  '/actors/challenge': typeof ActorsChallengeRoute
   '/auth/confirmed': typeof AuthConfirmedRoute
+  '/movies/challenge': typeof MoviesChallengeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -96,8 +120,11 @@ export interface FileRoutesById {
   '/directors': typeof DirectorsRoute
   '/movies': typeof MoviesRoute
   '/privacy': typeof PrivacyRoute
+  '/release-dates': typeof ReleaseDatesRoute
   '/terms': typeof TermsRoute
+  '/actors_/challenge': typeof ActorsChallengeRoute
   '/auth/confirmed': typeof AuthConfirmedRoute
+  '/movies_/challenge': typeof MoviesChallengeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -109,8 +136,11 @@ export interface FileRouteTypes {
     | '/directors'
     | '/movies'
     | '/privacy'
+    | '/release-dates'
     | '/terms'
+    | '/actors/challenge'
     | '/auth/confirmed'
+    | '/movies/challenge'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -120,8 +150,11 @@ export interface FileRouteTypes {
     | '/directors'
     | '/movies'
     | '/privacy'
+    | '/release-dates'
     | '/terms'
+    | '/actors/challenge'
     | '/auth/confirmed'
+    | '/movies/challenge'
   id:
     | '__root__'
     | '/'
@@ -131,8 +164,11 @@ export interface FileRouteTypes {
     | '/directors'
     | '/movies'
     | '/privacy'
+    | '/release-dates'
     | '/terms'
+    | '/actors_/challenge'
     | '/auth/confirmed'
+    | '/movies_/challenge'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -143,7 +179,10 @@ export interface RootRouteChildren {
   DirectorsRoute: typeof DirectorsRoute
   MoviesRoute: typeof MoviesRoute
   PrivacyRoute: typeof PrivacyRoute
+  ReleaseDatesRoute: typeof ReleaseDatesRoute
   TermsRoute: typeof TermsRoute
+  ActorsChallengeRoute: typeof ActorsChallengeRoute
+  MoviesChallengeRoute: typeof MoviesChallengeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -197,11 +236,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/release-dates': {
+      id: '/release-dates'
+      path: '/release-dates'
+      fullPath: '/release-dates'
+      preLoaderRoute: typeof ReleaseDatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/actors_/challenge': {
+      id: '/actors_/challenge'
+      path: '/actors/challenge'
+      fullPath: '/actors/challenge'
+      preLoaderRoute: typeof ActorsChallengeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/confirmed': {
@@ -210,6 +263,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/confirmed'
       preLoaderRoute: typeof AuthConfirmedRouteImport
       parentRoute: typeof AuthRoute
+    }
+    '/movies_/challenge': {
+      id: '/movies_/challenge'
+      path: '/movies/challenge'
+      fullPath: '/movies/challenge'
+      preLoaderRoute: typeof MoviesChallengeRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -232,7 +292,10 @@ const rootRouteChildren: RootRouteChildren = {
   DirectorsRoute: DirectorsRoute,
   MoviesRoute: MoviesRoute,
   PrivacyRoute: PrivacyRoute,
+  ReleaseDatesRoute: ReleaseDatesRoute,
   TermsRoute: TermsRoute,
+  ActorsChallengeRoute: ActorsChallengeRoute,
+  MoviesChallengeRoute: MoviesChallengeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

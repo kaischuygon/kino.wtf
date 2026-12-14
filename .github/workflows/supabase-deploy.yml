@@ -1,0 +1,95 @@
+name: Supabase Deploy
+
+# Applies migrations and deploys Edge Functions.
+#   push to dev  -> staging    (GitHub environment: supabase-staging)
+#   push to main -> production (GitHub environment: supabase-production)
+# Run it by hand (Actions -> Supabase Deploy -> Run workflow) to redeploy or to
+# preview pending migrations with dry_run. Production only deploys from main.
+#
+# Environment secrets (set on each GitHub environment, never at repo level):
+#   SUPABASE_PROJECT_REF  project ref, e.g. abcdefghijklmnopqrst
+#   SUPABASE_DB_URL       session pooler connection string (percent-encoded password)
+# Repository secrets:
+#   SUPABASE_ACCESS_TOKEN personal access token for the Supabase CLI
+#   TMDB_API_TOKEN        pushed to the tmdb-search function as a secret
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/functions/**'
+      - '.github/workflows/supabase-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Project to deploy to
+        type: choice
+        options: [staging, production]
+        default: staging
+      dry_run:
+        description: Only list pending migrations
+        type: boolean
+        default: false
+
+jobs:
+  deploy:
+    name: Deploy to ${{ (github.event_name == 'workflow_dispatch' && inputs.target) || (github.ref_name == 'main' && 'production') || 'staging' }}
+    runs-on: ubuntu-latest
+    environment: supabase-${{ (github.event_name == 'workflow_dispatch' && inputs.target) || (github.ref_name == 'main' && 'production') || 'staging' }}
+    concurrency:
+      group: supabase-deploy-${{ (github.event_name == 'workflow_dispatch' && inputs.target) || (github.ref_name == 'main' && 'production') || 'staging' }}
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ (github.event_name == 'workflow_dispatch' && inputs.target) || (github.ref_name == 'main' && 'production') || 'staging' }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
+
+    steps:
+      - name: Check target and secrets
+        run: |
+          if [[ "$TARGET" == "production" && "$GITHUB_REF_NAME" != "main" ]]; then
+            echo "Production deploys only run from main (got $GITHUB_REF_NAME)." >&2
+            exit 1
+          fi
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF SUPABASE_DB_URL TMDB_API_TOKEN; do
+            if [[ -z "${!name}" ]]; then
+              echo "Missing secret $name for $TARGET." >&2
+              exit 1
+            fi
+          done
+          # Guard against a staging/production mix-up: the pooler URL names the project.
+          if [[ "$SUPABASE_DB_URL" != *"$SUPABASE_PROJECT_REF"* ]]; then
+            echo "SUPABASE_DB_URL does not belong to project $SUPABASE_PROJECT_REF." >&2
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.13.0
+          cache: yarn
+
+      - name: Install dependencies (Supabase CLI)
+        run: yarn install --frozen-lockfile
+
+      - name: Pending migrations
+        run: yarn --silent supabase db push --remote="$SUPABASE_DB_URL" --dry-run
+
+      - name: Apply migrations
+        if: env.DRY_RUN != 'true'
+        run: yarn --silent supabase db push --remote="$SUPABASE_DB_URL" --yes
+
+      - name: Set function secrets
+        if: env.DRY_RUN != 'true'
+        run: yarn --silent supabase secrets set --remote="$SUPABASE_PROJECT_REF" --yes TMDB_API_TOKEN="$TMDB_API_TOKEN"
+
+      - name: Deploy Edge Functions
+        if: env.DRY_RUN != 'true'
+        run: yarn --silent supabase functions deploy tmdb-search --remote="$SUPABASE_PROJECT_REF" --use-api --yes

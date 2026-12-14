@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
+import viteReact from '@vitejs/plugin-react';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 
 // https://vite.dev/config/
@@ -25,5 +26,7 @@ export default defineConfig({
         failOnError: false,
       },
     }),
+    // Must come after tanstackStart: provides the React Refresh runtime dev mode needs.
+    viteReact(),
   ],
 });

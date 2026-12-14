@@ -88,11 +88,30 @@ Notes:
 - JSON output is still produced for tooling/debug workflows.
 - TMDb calls now use retry/backoff, strict timeouts, and per-entry validation.
 
-### Expand Guessbox Suggestion Pool
+### Challenge And Release-Date Modes
 
-The game now supports an offline Supabase-backed guessbox option pool (`public.guessbox_options`).
-To increase suggestion coverage beyond the curated game catalog, you can seed extra names/titles
-from TMDb popular endpoints.
+`fetch_challenges.py` generates the `actorChallenge`, `movieChallenge` and `releaseDates` catalogs
+from the same IMDb seed lists, skipping answers already in the catalog and anything TMDb marks adult.
+Only the more popular end of each list qualifies for the challenges:
+
+| Mode             | Rule (defaults, all flags)                                                                                                       | Pool today |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `actorChallenge` | `--min-popular-credits 10` acting credits with `--popular-vote-count 5000`+ TMDb votes (no documentaries/TV movies)              | 155 / 498  |
+| `movieChallenge` | `--min-movie-votes 10000`+ votes and `--min-known-cast 8` of the top 25 billed with TMDb popularity `--known-cast-popularity 3`+ | 103 / 583  |
+| `releaseDates`   | 6 movies with different release years; a movie can't repeat within `--recent-window 60` games                                    | 583 movies |
+
+```sh
+python fetch_challenges.py --mode actorChallenge --count 20 --output actor_challenges.json --write-db
+python fetch_challenges.py --mode releaseDates --count 60 --output release_dates.json --seed 1   # dry run
+```
+
+`append_catalog.sh` runs these modes too (thresholds: 8 weeks for the challenges, 14 days for
+release dates).
+
+### Expand Guessbox Suggestion Pool (legacy)
+
+The app no longer reads `public.guessbox_options`: the guess box searches TMDb through the
+`tmdb-search` Edge Function. This script is kept for reference only.
 
 Required env vars:
 

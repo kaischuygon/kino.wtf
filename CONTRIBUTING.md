@@ -36,6 +36,7 @@ yarn build
 
 ## Pull requests
 
+- Open pull requests against `dev`. Merges into `dev` deploy to staging; `dev` is promoted to `main` (production) once checked. See [docs/STAGING.md](docs/STAGING.md).
 - Keep PRs focused and small when possible.
 - Include a brief summary of user-visible changes.
 - Update docs when behavior, setup, or structure changes.
