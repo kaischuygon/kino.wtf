@@ -3,6 +3,7 @@ import {
   challengeShareScore,
   challengeShareTally,
   decodeChallengeGuess,
+  resolveChallengeGuess,
   encodeChallengeGuess,
   scoreChallengeGuesses,
 } from './useChallengeGame';
@@ -28,6 +29,43 @@ describe('challenge guesses', () => {
     );
     expect([...found]).toEqual([1, 2]);
     expect(strikes).toBe(2);
+  });
+});
+
+describe('resolving challenge guesses', () => {
+  const halloween = { id: 948, title: 'Halloween', link: '' };
+  const thing = { id: 1091, title: 'The Thing', link: '' };
+  const byId = new Map([halloween, thing].map((c) => [c.id, c]));
+  const byTitle = new Map([halloween, thing].map((c) => [normalizeTitle(c.title), c]));
+  const pick = (id: number, title: string) => ({ id, kind: 'movie' as const, title });
+
+  it('matches a picked answer by id', () => {
+    expect(resolveChallengeGuess(pick(948, 'Halloween'), 'Halloween', byId, byTitle)).toEqual({
+      id: 948,
+      title: 'Halloween',
+    });
+  });
+
+  it('counts a same-named pick that is not the answer, using the answer id', () => {
+    // The 2018 Halloween picked when the 1978 one is the answer.
+    expect(resolveChallengeGuess(pick(424139, 'Halloween'), 'Halloween', byId, byTitle)).toEqual({
+      id: 948,
+      title: 'Halloween',
+    });
+  });
+
+  it('matches typed text by name, ignoring case', () => {
+    expect(resolveChallengeGuess(null, 'the thing', byId, byTitle)).toEqual({
+      id: 1091,
+      title: 'The Thing',
+    });
+  });
+
+  it('keeps a wrong pick as a miss with its own id', () => {
+    expect(resolveChallengeGuess(pick(78, 'Blade Runner'), 'Blade Runner', byId, byTitle)).toEqual({
+      id: 78,
+      title: 'Blade Runner',
+    });
   });
 });
 
