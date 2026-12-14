@@ -74,6 +74,9 @@ export default function RouteLinks() {
             alertColor,
           ].join('\x20')}
           to={route.link}
+          // Match the exact path: otherwise /actors counts as active on /actors/challenge
+          // and the card picks up the active button style.
+          activeOptions={{ exact: true }}
         >
           <div className="flex items-center gap-2 w-full">
             <div className="text-4xl w-12 shrink-0 text-center">
