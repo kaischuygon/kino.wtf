@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  challengeShareScore,
   decodeChallengeGuess,
   encodeChallengeGuess,
   scoreChallengeGuesses,
@@ -26,6 +27,15 @@ describe('challenge guesses', () => {
     );
     expect([...found]).toEqual([1, 2]);
     expect(strikes).toBe(2);
+  });
+});
+
+describe('challenge share score', () => {
+  it('always has six squares, one per answer to find', () => {
+    expect(challengeShareScore(5)).toBe('🟩🟩🟩🟩🟩🟥');
+    expect(challengeShareScore(6)).toBe('🟩🟩🟩🟩🟩🟩');
+    expect(challengeShareScore(0)).toBe('🟥🟥🟥🟥🟥🟥');
+    expect([...challengeShareScore(3)]).toHaveLength(6);
   });
 });
 
