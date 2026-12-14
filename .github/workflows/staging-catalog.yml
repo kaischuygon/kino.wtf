@@ -1,0 +1,75 @@
+name: Staging Catalog
+
+# Keeps a small game catalog in the staging Supabase project: about a week of
+# daily games and a couple of weekly ones per mode. Runs weekly and on demand.
+#
+# Environment secrets on supabase-staging (named so they can never fall back to
+# the production repo secrets SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY):
+#   STAGING_SUPABASE_URL, STAGING_SUPABASE_SERVICE_ROLE_KEY
+# Repository secret: TMDB_API_TOKEN
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Only this mode (blank for all)
+        type: choice
+        options: ['', actors, movies, directors, actorChallenge, movieChallenge, releaseDates]
+        default: ''
+  schedule:
+    - cron: '30 3 * * 1'
+
+jobs:
+  refill:
+    name: Refill staging catalog
+    runs-on: ubuntu-latest
+    environment: supabase-staging
+    concurrency:
+      group: staging-catalog
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install get_games dependencies
+        working-directory: get_games
+        run: pip install -r requirements.txt
+
+      - name: Append games below the staging buffer
+        working-directory: get_games
+        env:
+          TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
+          SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+          PRODUCTION_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          BUFFER_ACTORS_DAYS: '7'
+          BUFFER_MOVIES_DAYS: '7'
+          BUFFER_DIRECTORS_WEEKS: '2'
+          BUFFER_ACTOR_CHALLENGE_WEEKS: '2'
+          BUFFER_MOVIE_CHALLENGE_WEEKS: '2'
+          BUFFER_RELEASE_DATES_DAYS: '7'
+          ACTORS_LIMIT: '7'
+          MOVIES_LIMIT: '7'
+          DIRECTORS_LIMIT: '2'
+          ACTOR_CHALLENGE_LIMIT: '2'
+          MOVIE_CHALLENGE_LIMIT: '2'
+          RELEASE_DATES_LIMIT: '7'
+          ONLY_MODE: ${{ inputs.only }}
+        run: |
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_SERVICE_ROLE_KEY" ]]; then
+            echo "Set STAGING_SUPABASE_URL and STAGING_SUPABASE_SERVICE_ROLE_KEY on the supabase-staging environment." >&2
+            exit 1
+          fi
+          if [[ "${SUPABASE_URL%/}" == "${PRODUCTION_SUPABASE_URL%/}" ]]; then
+            echo "STAGING_SUPABASE_URL points at production; refusing to write." >&2
+            exit 1
+          fi
+          args=(--buffer-check)
+          if [[ -n "$ONLY_MODE" ]]; then args+=(--only "$ONLY_MODE"); fi
+          bash append_catalog.sh "${args[@]}"

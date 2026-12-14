@@ -12,11 +12,16 @@ It is optimized for:
 
 ## Product Scope
 
-kino.wtf is a movie-themed guessing game with three modes:
+kino.wtf is a movie-themed guessing game with six modes:
 
 - actors (daily cadence)
 - movies (daily cadence)
 - directors (weekly cadence)
+- releaseDates (daily cadence): order six movies by release date
+- actorChallenge (weekly cadence): name 6 movies an actor was in
+- movieChallenge (weekly cadence): name 6 actors in a movie
+
+Mode ids are the route titles in `src/routes.tsx` and the `game_mode` values in Postgres.
 
 The app supports:
 
@@ -96,7 +101,8 @@ Rules:
 
 ### Game Data
 
-Game catalogs are stored in Supabase tables (`actor_games`, `movie_games`, `director_games`) and
+Game catalogs are stored in Supabase tables (`actor_games`, `movie_games`, `director_games`,
+`actor_challenge_games`, `movie_challenge_games`, `release_date_games`) and
 read through a bounded public RPC (`get_public_game_catalog`).
 
 Legacy JSON files in `get_games/*.json` remain tooling artifacts and bootstrap sources, not runtime
@@ -115,7 +121,7 @@ Contract:
 "Today's game" is the latest row per mode in `public.game_releases`, not a date calculation.
 
 - `release_next_games()` (pg_cron, every 5 minutes) releases at most one game per mode per period, and only if the next `game_index` exists in the catalog
-- periods are days (actors, movies) or Monday-starting weeks (directors) at midnight `America/Denver`; keep `release_period_for_mode` and `GAME_RELEASE_TIME_ZONE` (`src/lib/gameRelease.ts`) in sync
+- periods are days (actors, movies, releaseDates) or Monday-starting weeks (directors, actorChallenge, movieChallenge) at midnight `America/Denver`; keep `release_period_for_mode` and `GAME_RELEASE_TIME_ZONE` (`src/lib/gameRelease.ts`) in sync
 - the frontend reads the current index with `get_current_game_index` (`useCurrentGameIndex`); never derive it from `Date`
 - an empty catalog pauses releases instead of skipping numbers
 
@@ -320,7 +326,7 @@ When proposing or applying changes:
 ## Common Safe Extension Patterns
 
 - Add new game-specific UI under src/features/gameplay/components
-- Add new game mechanics under src/features/gameplay/hooks
+- Add new game mechanics under src/features/gameplay/hooks, on top of `useGameSession` (persistence, sync, stats) with mode rules passed as `evaluate`
 - Add history-related enhancements under src/features/game-history
 - Add integration or persistence helpers under src/lib
 - Keep routes as composition/validation entry points

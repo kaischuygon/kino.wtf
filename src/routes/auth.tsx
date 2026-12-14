@@ -68,7 +68,7 @@ function PasswordInput({
         minLength={8}
         required
       />
-      <div className="text-xs text-base-content/60 mt-1">Minimum 8 characters</div>
+      <div className="text-xs text-base-content/70 mt-1">Minimum 8 characters</div>
     </div>
   );
 }
@@ -300,7 +300,9 @@ function AuthPage() {
   const [displayTheme, setDisplayTheme] = useState<string | null>(null);
   const [editUsername, setEditUsername] = useState('');
   const [isUpdatingUsername, setIsUpdatingUsername] = useState(false);
-  const [isLoadingProfile, setIsLoadingProfile] = useState(false);
+  // The user whose profile finished loading; loading is derived from it.
+  const [profileLoadedFor, setProfileLoadedFor] = useState<string | null>(null);
+  const isLoadingProfile = Boolean(user && isConfigured && profileLoadedFor !== user.id);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [oauthLoadingProvider, setOauthLoadingProvider] = useState<
@@ -317,7 +319,6 @@ function AuthPage() {
 
   useEffect(() => {
     if (user && isConfigured) {
-      setIsLoadingProfile(true);
       loadUserProfile(user.id)
         .then((profile) => {
           setDisplayTheme(profile?.preferred_theme ?? null);
@@ -339,7 +340,7 @@ function AuthPage() {
           // Silently fail on profile load, user can still use the app
         })
         .finally(() => {
-          setIsLoadingProfile(false);
+          setProfileLoadedFor(user.id);
         });
     }
   }, [user, isConfigured, signupUsername]);
@@ -732,7 +733,7 @@ function AuthPage() {
               {isSendingReset ? 'Sending...' : 'Send Password Reset Email'}
             </button>
           ) : null}
-          <p className="text-xs text-base-content/60">
+          <p className="text-xs text-base-content/70">
             Password reset works for email/password accounts.
           </p>
         </TabForm>
@@ -769,7 +770,7 @@ function AuthPage() {
               maxLength={32}
               required
             />
-            <div className="text-xs text-base-content/60 mt-1">
+            <div className="text-xs text-base-content/70 mt-1">
               3-32 chars, lowercase letters, numbers, underscores
             </div>
           </div>

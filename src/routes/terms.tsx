@@ -55,7 +55,7 @@ function TermsOfServicePage() {
         <h2 className="text-lg font-semibold">Contact</h2>
         <p>
           For terms questions, contact{' '}
-          <a className="link link-primary" href="mailto:info@kino.wtf">
+          <a className="link hover:text-primary" href="mailto:info@kino.wtf">
             info@kino.wtf
           </a>
           .

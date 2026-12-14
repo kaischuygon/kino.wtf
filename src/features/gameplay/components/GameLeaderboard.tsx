@@ -36,8 +36,8 @@ export default function GameLeaderboard({
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [myPlacement, setMyPlacement] = useState<LeaderboardEntry | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Which request last finished, and how; loading/error are derived from it.
+  const [settled, setSettled] = useState<{ key: string; error: string | null } | null>(null);
   const [refreshNonce, setRefreshNonce] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showUpdatedState, setShowUpdatedState] = useState(false);
@@ -45,10 +45,25 @@ export default function GameLeaderboard({
 
   const activePage = showPagination ? page : 1;
   const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+  const requestKey = [
+    gameMode,
+    gameIndex,
+    activePage,
+    pageSize,
+    showCurrentUserPlacement,
+    userId ?? '',
+    refreshNonce,
+  ].join('|');
+  const loading = enabled && settled?.key !== requestKey;
+  const error = loading ? null : (settled?.error ?? null);
 
-  useEffect(() => {
+  // Back to the first page when the game changes (adjusting state during render).
+  const gameKey = `${gameMode}:${gameIndex}`;
+  const [pageGameKey, setPageGameKey] = useState(gameKey);
+  if (pageGameKey !== gameKey) {
+    setPageGameKey(gameKey);
     setPage(1);
-  }, [gameMode, gameIndex]);
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -89,18 +104,12 @@ export default function GameLeaderboard({
     const wasEventRefresh = eventRefreshPendingRef.current;
     let refreshSucceeded = false;
 
+    // A disabled leaderboard renders a placeholder, so there is nothing to load.
     if (!enabled) {
-      setEntries([]);
-      setTotalCount(0);
-      setMyPlacement(null);
-      setError(null);
       return () => {
         mounted = false;
       };
     }
-
-    setLoading(true);
-    setError(null);
 
     const loadData = async () => {
       try {
@@ -125,16 +134,16 @@ export default function GameLeaderboard({
         setEntries(pageData.entries);
         setTotalCount(pageData.totalCount);
         setMyPlacement(placementData);
+        setSettled({ key: requestKey, error: null });
         refreshSucceeded = true;
       } catch {
         if (!mounted) return;
         setEntries([]);
         setTotalCount(0);
         setMyPlacement(null);
-        setError('Could not load leaderboard right now.');
+        setSettled({ key: requestKey, error: 'Could not load leaderboard right now.' });
       } finally {
         if (mounted) {
-          setLoading(false);
           if (wasEventRefresh) {
             eventRefreshPendingRef.current = false;
             setIsRefreshing(false);
@@ -156,6 +165,7 @@ export default function GameLeaderboard({
     gameMode,
     pageSize,
     refreshNonce,
+    requestKey,
     showCurrentUserPlacement,
     userId,
   ]);
@@ -187,7 +197,7 @@ export default function GameLeaderboard({
         {showTitle ? <h3 className="font-display text-lg">{title}</h3> : null}
 
         {isRefreshing || showUpdatedState ? (
-          <p className="text-[11px] text-base-content/60 text-right" aria-live="polite">
+          <p className="text-[11px] text-base-content/70 text-right" aria-live="polite">
             {isRefreshing ? 'Updating leaderboard...' : 'Leaderboard updated'}
           </p>
         ) : null}

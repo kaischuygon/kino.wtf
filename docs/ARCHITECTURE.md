@@ -49,14 +49,14 @@ flowchart TB
 
 ## Components
 
-| Component        | Where                                                        | Responsibility                                                                                |
-| ---------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| SPA              | `src/`                                                       | Routes, gameplay, history/archive, auth UI. Prerendered at build time and served from Vercel. |
-| Game catalog     | `actor_games`, `movie_games`, `director_games`               | One row per game (`game_index`, `game_data` JSON). Append-only, with insert history.          |
-| Release log      | `game_releases`                                              | Which `game_index` went live on which date, per mode. Defines "today's game".                 |
-| Release job      | `release_next_games()` + pg_cron                             | Releases at most one new game per mode per period, only if it exists in the catalog.          |
-| Player data      | `user_profiles`, `game_stats`, `game_states`, `played_games` | Account-backed stats, in-progress games, and the played-game archive.                         |
-| Content pipeline | `get_games/`, `.github/workflows/game-catalog-buffer.yml`    | Generates games from IMDb seed lists + TMDb and appends them to the catalog.                  |
+| Component        | Where                                                                                                                  | Responsibility                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| SPA              | `src/`                                                                                                                 | Routes, gameplay, history/archive, auth UI. Prerendered at build time and served from Vercel. |
+| Game catalog     | `actor_games`, `movie_games`, `director_games`, `actor_challenge_games`, `movie_challenge_games`, `release_date_games` | One row per game (`game_index`, `game_data` JSON). Append-only, with insert history.          |
+| Release log      | `game_releases`                                                                                                        | Which `game_index` went live on which date, per mode. Defines "today's game".                 |
+| Release job      | `release_next_games()` + pg_cron                                                                                       | Releases at most one new game per mode per period, only if it exists in the catalog.          |
+| Player data      | `user_profiles`, `game_stats`, `game_states`, `played_games`                                                           | Account-backed stats, in-progress games, and the played-game archive.                         |
+| Content pipeline | `get_games/`, `.github/workflows/game-catalog-buffer.yml`                                                              | Generates games from IMDb seed lists + TMDb and appends them to the catalog.                  |
 
 ## Game releases
 
@@ -70,7 +70,7 @@ flowchart LR
 
 1. **Appended.** The refill job inserts new rows with the next free `game_index`. They're invisible to players: every public read is capped at the latest released index.
 2. **Released.** Every 5 minutes, pg_cron calls `release_next_games()`. For each mode, if nothing has been released in the current period and the next `game_index` exists, it records a release for this period.
-   - Periods are calendar days (actors, movies) or Monday-starting weeks (directors), at midnight `America/Denver`. The same constant lives in `release_period_for_mode` (SQL) and `GAME_RELEASE_TIME_ZONE` (`src/lib/gameRelease.ts`), which the countdown uses.
+   - Periods are calendar days (actors, movies, releaseDates) or Monday-starting weeks (directors, actorChallenge, movieChallenge), at midnight `America/Denver`. The same constant lives in `release_period_for_mode` (SQL) and `GAME_RELEASE_TIME_ZONE` (`src/lib/gameRelease.ts`), which the countdown uses.
    - At most one game per mode per period. A long pause never bulk-releases the buffer.
 3. **Archived.** Once the next game is released, the previous one is reachable through the history modal or `?game=N`.
 
@@ -88,11 +88,15 @@ flowchart LR
 
 Because releases only advance when a game exists, a broken refill degrades gracefully: the reserve drains over two weeks (with daily failure emails), then the current game stays up until content arrives. See [get_games/README.md](../get_games/README.md) for running the pipeline by hand.
 
+## Guess search
+
+The guess box searches TMDb live through the `tmdb-search` Edge Function (`supabase/functions/tmdb-search`), which holds the TMDb token and filters out adult titles and people. Picked results carry their TMDb id, so guesses are matched by id (falling back to a lenient title comparison for free text). A correct classic guess is stored as the answer's own title, so archives, sharing and leaderboards are unchanged.
+
 ## Loading a game
 
-1. The route (`/actors`, `/movies`, `/directors`) asks `get_current_game_index` for the latest released index. `?game=N` selects an older game, clamped to the released range.
+1. The route (`/actors`, `/movies`, `/directors`, `/release-dates`, `/actors/challenge`, `/movies/challenge`) asks `get_current_game_index` for the latest released index. `?game=N` selects an older game, clamped to the released range.
 2. It loads the catalog through `get_public_game_catalog`, which returns released games only.
-3. `useGame` runs the game. Today's game is the last released entry, which also decides leaderboard eligibility: only today's game counts toward leaderboards; archive plays don't.
+3. The mode's hook runs the game: `useGame` (classic modes), `useChallengeGame` or `useReleaseDatesGame`. All three sit on `useGameSession`, which owns drafts, cloud sync, stats and the archive. Today's game is the last released entry, which also decides leaderboard eligibility: only today's game counts toward leaderboards; archive plays don't.
 
 ## State model
 

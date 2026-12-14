@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { formatCamelCase } from '../../../helpers/gameHelpers';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import useModal from '../../../hooks/useModal';
 import routes from '../../../routes';
@@ -13,6 +14,7 @@ import {
   type PersistedGameState,
 } from '../../../lib/gamePersistence';
 import { FaArchive } from 'react-icons/fa';
+import RouteEmoji from '../../../components/RouteEmoji';
 
 type Status = 'win' | 'loss' | 'in-progress' | 'unplayed';
 
@@ -198,19 +200,20 @@ export default function GameHistoryModal() {
     <>
       <button
         type="button"
-        className="btn btn-ghost btn-square tooltip"
+        className="btn btn-ghost btn-square tooltip tooltip-left sm:tooltip-top"
         data-tip="Archive"
+        aria-label="Archive"
         onClick={() => {
           setOpenTick((value) => value + 1);
           setPage(activeGamePage);
           open();
         }}
       >
-        <FaArchive />
+        <FaArchive aria-hidden />
       </button>
       <Modal className="w-full max-w-xl">
         <h2 className="font-display text-xl mb-2">
-          {route.emoji} {route.title} history
+          <RouteEmoji route={route} /> {formatCamelCase(route.title).toLowerCase()} history
         </h2>
         <p className="text-sm mb-3">Jump to previous games. Symbols reflect your current state.</p>
         <p className="text-xs text-base-content/70 mb-3">
